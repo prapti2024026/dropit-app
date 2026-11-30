@@ -46,10 +46,13 @@ export class GestureStateMachine {
     this.stable = "none";
     this.lastStableAt = { fist: -Infinity, open: -Infinity, none: -Infinity };
     this.lastEventAt = -Infinity;
+    // When each hand state last became stable, to time a whole gesture (for experiments)
+    this.stableSince = { fist: -Infinity, open: -Infinity, none: -Infinity };
   }
 
-  // Feed one frame. Returns { stable, votes, event, primed }:
+  // Feed one frame. Returns { stable, votes, event, primed, gestureMs }:
   //  event  = "grab" | "drop" | null
+  //  gestureMs = for an event, ms from when the first hand state became stable to the event
   //  primed = the event that will fire if the hand switches state now ("grab" after an open hand,
   //           "drop" after a fist), for on-screen step hints
   push(label, now) {
@@ -64,14 +67,17 @@ export class GestureStateMachine {
     for (const key of ["fist", "open", "none"]) if (counts[key] > counts[leader]) leader = key;
 
     let event = null;
+    let gestureMs = null;
     const enough = counts[leader] >= this.minFrames && counts[leader] / total >= this.stableRatio;
 
     if (enough && leader !== this.stable) {
       this.stable = leader;
+      this.stableSince[leader] = now;
       const coolingDown = now - this.lastEventAt < this.cooldownMs;
       if (!coolingDown && leader === "fist" && now - this.lastStableAt.open <= this.armMs) event = "grab";
       if (!coolingDown && leader === "open" && now - this.lastStableAt.fist <= this.armMs) event = "drop";
       if (event) {
+        gestureMs = Math.round(now - this.stableSince[event === "grab" ? "open" : "fist"]);
         this.lastEventAt = now;
         // The finished gesture must not also start the opposite one (grab then instantly drop)
         this.lastStableAt.open = -Infinity;
@@ -91,7 +97,8 @@ export class GestureStateMachine {
       stable: this.stable,
       votes: total ? counts[this.stable] / total : 0,
       event,
-      primed
+      primed,
+      gestureMs
     };
   }
 }

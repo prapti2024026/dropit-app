@@ -67,6 +67,20 @@ test("primed tells the UI which step comes next", () => {
   assert.equal(state.event === "grab" || state.stable === "fist", true);
 });
 
+test("a grab reports how long the whole gesture took", () => {
+  const machine = new GestureStateMachine();
+  let result;
+  // 30 fps: open hand for 0.5 s, then a fist
+  for (let i = 0; i < 15; i += 1) machine.push("open", (i * 1000) / 30);
+  for (let i = 15; i < 30; i += 1) {
+    const r = machine.push("fist", (i * 1000) / 30);
+    if (r.event) result = r;
+  }
+  assert.equal(result.event, "grab");
+  // open became stable at ~33 ms; the grab fires a little after the fist starts at 500 ms
+  assert.ok(result.gestureMs > 400 && result.gestureMs < 700, `gestureMs was ${result.gestureMs}`);
+});
+
 test("labels are mapped and low scores ignored", () => {
   assert.equal(mapLabel("Closed_Fist", 0.9), "fist");
   assert.equal(mapLabel("Open_Palm", 0.9), "open");

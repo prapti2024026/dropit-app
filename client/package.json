@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "postinstall": "node scripts/prepare-mediapipe.mjs",
-    "test:gestures": "node --test src/lib/gestures.test.mjs"
+    "test:gestures": "node --test src/lib/gestures.test.mjs",
+    "test:experiment": "node --test src/lib/experiment.test.mjs",
+    "test": "node --test src/lib/gestures.test.mjs src/lib/experiment.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",

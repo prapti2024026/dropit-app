@@ -8,10 +8,16 @@ import App from './App.jsx'
 import { keepServerAwake } from './lib/api'
 import { watchForUpdates } from './lib/appUpdate'
 import { captureInstallPrompt } from './lib/install'
+import { setExperimentOn } from './lib/experiment'
 
 keepServerAwake()
 // Must be listening before Chrome decides DropIt is installable
 captureInstallPrompt()
+
+// A study link like https://…/home?experiment=1 switches Experiment mode on for this device
+const experimentParam = new URLSearchParams(window.location.search).get('experiment')
+if (experimentParam === '1') setExperimentOn(true)
+if (experimentParam === '0') setExperimentOn(false)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Grab, Hand, Loader2, VideoOff } from "lucide-react";
+import { isExperimentOn, log as logExperiment, logGesture } from "../lib/experiment";
 import { FilesetResolver, GestureRecognizer } from "@mediapipe/tasks-vision";
 import { GestureStateMachine, mapLabel } from "../lib/gestures";
 import "./GestureDetector.css";
@@ -81,10 +82,13 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
   const [flash, setFlash] = useState(null);
   const [primed, setPrimed] = useState(null);
 
+  // Latest armed/target for the experiment log (read inside the camera loop)
+  const contextRef = useRef({ armed, target });
   useEffect(() => {
     onEventRef.current = onEvent;
     onStableRef.current = onStable;
-  }, [onEvent, onStable]);
+    contextRef.current = { armed, target };
+  }, [onEvent, onStable, armed, target]);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +96,7 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
     let stream = null;
     let frameId = null;
     const machine = new GestureStateMachine();
+    const startedAt = performance.now();
 
     const start = async () => {
       try {
@@ -120,6 +125,7 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
           return;
         }
         setStatus("running");
+        logExperiment("camera_ready", { startup_ms: Math.round(performance.now() - startedAt) });
 
         let lastVideoTime = -1;
         let frames = 0;
@@ -127,6 +133,7 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
         let windowStart = performance.now();
         let lastStable = "none";
         let lastPrimed = null;
+        let lastPerf = { fps: 0, ms: 0 };
 
         const loop = () => {
           if (cancelled) return;
@@ -146,10 +153,24 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
           if (state.event) {
             setFlash(state.event);
             setTimeout(() => setFlash(null), 900);
+            const { armed: isArmed, target: wanted } = contextRef.current;
+            logGesture({
+              type: state.event,
+              page: wanted === "grab" ? "send" : "receive",
+              target: wanted,
+              armed: isArmed,
+              gestureMs: state.gestureMs,
+              fps: lastPerf.fps,
+              inferenceMs: lastPerf.ms,
+              votes: state.votes
+            });
             onEventRef.current?.(state.event);
           }
 
           if (state.stable !== lastStable) {
+            if (isExperimentOn()) {
+              logExperiment("hand_state", { from: lastStable, to: state.stable, score: top?.score ? Number(top.score.toFixed(2)) : "" });
+            }
             lastStable = state.stable;
             setStable(state.stable);
           }
@@ -163,7 +184,8 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
           msTotal += t1 - t0;
           if (t1 - windowStart >= 1000) {
             setVotes(state.votes);
-            setPerf({ fps: Math.round((frames * 1000) / (t1 - windowStart)), ms: Math.round(msTotal / frames) });
+            lastPerf = { fps: Math.round((frames * 1000) / (t1 - windowStart)), ms: Math.round(msTotal / frames) };
+            setPerf(lastPerf);
             frames = 0;
             msTotal = 0;
             windowStart = t1;

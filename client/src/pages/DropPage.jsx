@@ -22,10 +22,12 @@ import NavBar from "../components/NavBar";
 import SiteFooter from "../components/SiteFooter";
 import GestureDetector from "../components/GestureDetector";
 import FileCard from "../components/FileCard";
+import ExperimentPanel from "../components/ExperimentPanel";
 import { API_URL, authHeaders, errorMessage } from "../lib/api";
 import { categoryOf, formatSize, saveBlob, sha256Hex } from "../lib/files";
 import { directInbox, receiveDirect } from "../lib/p2p";
 import { markBusy } from "../lib/appUpdate";
+import { log as logExperiment } from "../lib/experiment";
 
 const POLL_MS = 3000;
 
@@ -150,22 +152,25 @@ const DropPage = ({ user, onLogout }) => {
         });
       }
     });
+    const downloadedMs = performance.now() - started;
     const blob = new Blob([response.data], { type: meta.mimeType || "application/octet-stream" });
     setPhase("verifying");
     setMessage("Checking the SHA-256 fingerprint…");
     const localHash = await sha256Hex(blob);
     const integrity = !localHash || !meta.sha256 ? "skipped" : localHash === meta.sha256 ? "verified" : "mismatch";
     setReceived({ meta: { ...meta, route: "server" }, blob, url: URL.createObjectURL(blob), integrity });
-    return true;
+    return { route: "server", bytes: meta.size, integrity, transferMs: downloadedMs };
   };
 
   const receiveStraight = async (id) => {
+    let streamStarted = performance.now();
     setPhase("connecting");
     setMessage("Connecting directly to the sender…");
     const outcome = await receiveDirect({
       id,
       onStatus: (stage, transfer) => {
         if (stage === "receiving") {
+          streamStarted = performance.now();
           setPhase("streaming");
           setMessage(`Receiving ${transfer.name} straight from ${transfer.sender}…`);
         }
@@ -178,28 +183,41 @@ const DropPage = ({ user, onLogout }) => {
     });
     if (!outcome) return false;
     setReceived({ ...outcome, meta: { ...outcome.meta, route: "direct" }, url: URL.createObjectURL(outcome.blob) });
-    return true;
+    return { route: "direct", bytes: outcome.meta.size, integrity: outcome.integrity, transferMs: performance.now() - streamStarted };
   };
 
   const receive = useCallback(
-    async (item) => {
+    async (item, method = "gesture") => {
       if (busy.current) return;
       busy.current = true;
       setProgress({ ratio: 0, bytesPerSecond: 0, secondsLeft: null });
+      const triggered = performance.now();
       try {
         // The drop always asks the server, so it also works for files that arrived after the last check
         const next = item || inbox[0];
+        logExperiment("receive_triggered", { method, route: next?.route || "none", bytes: next?.size ?? "" });
         let ok = next?.route === "direct" ? await receiveStraight(next.id) : await receiveFromServer();
         if (!ok && !next) ok = await receiveStraight(); // maybe a direct transfer just arrived
         if (ok) {
+          logExperiment("transfer_done", {
+            direction: "receive",
+            route: ok.route,
+            bytes: ok.bytes,
+            transfer_ms: Math.round(ok.transferMs),
+            total_ms: Math.round(performance.now() - triggered),
+            mb_per_s: Number((ok.bytes / 1048576 / Math.max(0.001, ok.transferMs / 1000)).toFixed(2)),
+            sha256_ok: ok.integrity === "verified" ? 1 : ok.integrity === "mismatch" ? 0 : ""
+          });
           setPhase("received");
           setMessage("");
         } else {
+          logExperiment("receive_empty", { method });
           setPhase("idle");
           setMessage("Nothing is waiting for you yet. Ask the sender to GRAB first.");
           loadInbox();
         }
       } catch (error) {
+        logExperiment("transfer_error", { direction: "receive", message: errorMessage(error).slice(0, 160) });
         setPhase("error");
         setMessage(`Receive failed: ${errorMessage(error)}`);
       } finally {
@@ -334,7 +352,7 @@ const DropPage = ({ user, onLogout }) => {
                     <button
                       type="button"
                       className="btn btn-drop btn-big"
-                      onClick={() => receive()}
+                      onClick={() => receive(undefined, "button")}
                       title="Same transfer without the gesture (useful for comparison tests)"
                     >
                       <Download size={18} /> Receive without gesture
@@ -408,6 +426,7 @@ const DropPage = ({ user, onLogout }) => {
             <p className="muted" style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
               <Hand size={16} /> Your video stays on this device. Only the hand shape is used.
             </p>
+            <ExperimentPanel page="receive" target="drop" />
           </div>
         </div>
       </main>

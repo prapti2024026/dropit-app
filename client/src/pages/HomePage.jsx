@@ -23,10 +23,12 @@ import NavBar from "../components/NavBar";
 import SiteFooter from "../components/SiteFooter";
 import GestureDetector from "../components/GestureDetector";
 import FileCard from "../components/FileCard";
+import ExperimentPanel from "../components/ExperimentPanel";
 import { API_URL, authHeaders, errorMessage, getServerLimits, onServerLimits } from "../lib/api";
 import { MAX_UPLOAD_BYTES, categoryOf, formatSize, sha256Hex, zipFolder } from "../lib/files";
 import { isDirectSupported, sendDirect } from "../lib/p2p";
 import { markBusy } from "../lib/appUpdate";
+import { log as logExperiment } from "../lib/experiment";
 
 // Seconds between the grab gesture and the actual send, so a wrong grab can be cancelled
 const SEND_CONFIRM_SECONDS = 2;
@@ -84,6 +86,7 @@ const HomePage = ({ user, onLogout }) => {
   const uploadAbort = useRef(null);
   const directJob = useRef(null);
   const hashJob = useRef(null); // { file, promise } so the SHA-256 is ready before the grab
+  const triggeredAt = useRef(0); // when the grab/button started this send (for Experiment mode)
 
   // Look the receiver up while typing, so the grab can start sending at once
   const [lookup, setLookup] = useState({ state: "idle", name: "", user: null }); // idle | checking | found | missing
@@ -162,7 +165,19 @@ const HomePage = ({ user, onLogout }) => {
     setSelected(null);
   };
 
+  const logDone = (route, bytes, transferMs, extra = {}) =>
+    logExperiment("transfer_done", {
+      direction: "send",
+      route,
+      bytes,
+      transfer_ms: Math.round(transferMs),
+      total_ms: Math.round(performance.now() - triggeredAt.current),
+      mb_per_s: Number((bytes / 1048576 / Math.max(0.001, transferMs / 1000)).toFixed(2)),
+      ...extra
+    });
+
   const fail = (text) => {
+    logExperiment("transfer_error", { direction: "send", message: text.slice(0, 160) });
     setPhase("error");
     setMessage(text);
   };
@@ -251,6 +266,7 @@ const HomePage = ({ user, onLogout }) => {
         });
 
         if (!data.success) throw new Error(data.message);
+        logDone("server", selected.file.size, performance.now() - started, { sha256_ok: hash ? 1 : "" });
         setPhase("sent");
         setMessage(`Sent. ${target.username} can DROP it any time in the next 7 days.`);
       } catch (error) {
@@ -278,7 +294,9 @@ const HomePage = ({ user, onLogout }) => {
             setPhase("connecting");
             setMessage(`${target.username} dropped. Connecting directly…`);
           }
+          if (stage === "connecting") logExperiment("direct_connecting", { wait_ms: Math.round(performance.now() - triggeredAt.current) });
           if (stage === "sending") {
+            streamStarted = performance.now();
             setPhase("streaming");
             setMessage(`Sending straight to ${target.username}…`);
           }
@@ -290,9 +308,13 @@ const HomePage = ({ user, onLogout }) => {
         onProgress: (p) => setProgress(p)
       });
       directJob.current = job;
+      let streamStarted = 0;
       job.promise
         .then((outcome) => {
           directJob.current = null;
+          logDone("direct", selected.file.size, performance.now() - (streamStarted || triggeredAt.current), {
+            sha256_ok: outcome.verified ? 1 : 0
+          });
           setResult(outcome);
           setPhase("delivered");
           setMessage(`${selected.file.name} arrived on ${target.username}'s device.`);
@@ -315,6 +337,14 @@ const HomePage = ({ user, onLogout }) => {
   const startSend = useCallback(
     async ({ skipCountdown = false } = {}) => {
       if (!selected || phase !== "idle") return;
+      triggeredAt.current = performance.now();
+      logExperiment("send_triggered", {
+        method: skipCountdown ? "button" : "gesture",
+        route: selected.route,
+        bytes: selected.file.size,
+        file_type: categoryOf(selected.file.type, selected.file.name),
+        is_folder: selected.isFolder ? 1 : 0
+      });
       const name = receiverUsername.trim();
       if (!name) {
         fail("Type the receiver's username or email first.");
@@ -507,7 +537,14 @@ const HomePage = ({ user, onLogout }) => {
                   <p>
                     Sending to <strong>{receiver.username}</strong>…
                   </p>
-                  <button type="button" className="btn btn-danger" onClick={resetTransfer}>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => {
+                      logExperiment("send_cancelled", { during: "countdown" });
+                      resetTransfer();
+                    }}
+                  >
                     <X size={16} /> Cancel
                   </button>
                 </div>
@@ -644,6 +681,7 @@ const HomePage = ({ user, onLogout }) => {
                       : "Busy with the current transfer."
               }
             />
+            <ExperimentPanel page="send" target="grab" />
           </div>
         </div>
       </main>
