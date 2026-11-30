@@ -9,6 +9,7 @@ import NavBar from "../components/NavBar";
 import InstallButton from "../components/InstallButton";
 import SiteFooter from "../components/SiteFooter";
 import { API_URL, authHeaders } from "../lib/api";
+import { warmUpRecognizer } from "../lib/recognizer";
 import { formatSize } from "../lib/files";
 import { fileKind } from "../lib/fileKind";
 import { directInbox } from "../lib/p2p";
@@ -59,6 +60,9 @@ const Dashboard = ({ user, onLogout }) => {
     if (files.status === "fulfilled") setRecent(files.value.slice(0, 5));
     else setRecent([]);
   }, []);
+
+  // Load the gesture model in the background so Send/Receive open with the camera ready
+  useEffect(() => warmUpRecognizer(), []);
 
   useEffect(() => {
     // Reading the inbox and history from the server is syncing with an external system

@@ -4,3 +4,9 @@
 /manifest.webmanifest
   Cache-Control: no-cache
   Content-Type: application/manifest+json
+
+# Gesture model and its WASM rarely change: let browsers keep them for a week
+/mediapipe/*
+  Cache-Control: public, max-age=604800
+/models/*
+  Cache-Control: public, max-age=604800

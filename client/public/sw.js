@@ -1,8 +1,8 @@
 // DropIt service worker: makes the app installable and opens it quickly.
 // It only caches the app's own files. API calls (a different origin) and the
-// MediaPipe model download are never intercepted, so transfers always go to the network.
+// Google-hosted model fallback are never intercepted, so transfers always go to the network.
 
-const VERSION = "dropit-v2"; // bump when cached files (icons) change
+const VERSION = "dropit-v3"; // bump when cached files (icons, gesture model) change
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Built assets have hashed names, so cache-first is safe
-  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/mediapipe/")) {
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/mediapipe/") || url.pathname.startsWith("/models/")) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>

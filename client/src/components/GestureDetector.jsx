@@ -1,53 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Grab, Hand, Loader2, VideoOff } from "lucide-react";
 import { isExperimentOn, log as logExperiment, logGesture } from "../lib/experiment";
-import { FilesetResolver, GestureRecognizer } from "@mediapipe/tasks-vision";
+import { getRecognizer } from "../lib/recognizer";
 import { GestureStateMachine, mapLabel } from "../lib/gestures";
 import "./GestureDetector.css";
-
-// WASM files are copied into /public/mediapipe/wasm by `npm install` (see scripts/prepare-mediapipe.mjs).
-// If that folder is missing, the CDN copy is used instead.
-const LOCAL_WASM = `${import.meta.env.BASE_URL}mediapipe/wasm`;
-const CDN_WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
-
-// Built-in MediaPipe gesture model (labels include Closed_Fist, Open_Palm, None).
-// `npm install` tries to save a copy in public/models so the app does not depend on Google's server.
-// A custom DropIt model trained with MediaPipe Model Maker can be used by setting VITE_GESTURE_MODEL_URL.
-const MODEL_URLS = [
-  import.meta.env.VITE_GESTURE_MODEL_URL,
-  `${import.meta.env.BASE_URL}models/gesture_recognizer.task`,
-  "https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/gesture_recognizer.task",
-  "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
-].filter(Boolean);
-
-const createRecognizer = async () => {
-  let lastError;
-  for (const wasmBase of [LOCAL_WASM, CDN_WASM]) {
-    let vision;
-    try {
-      vision = await FilesetResolver.forVisionTasks(wasmBase);
-    } catch (error) {
-      lastError = error;
-      continue;
-    }
-    for (const modelAssetPath of MODEL_URLS) {
-      for (const delegate of ["GPU", "CPU"]) {
-        try {
-          return await GestureRecognizer.createFromOptions(vision, {
-            baseOptions: { modelAssetPath, delegate },
-            runningMode: "VIDEO",
-            numHands: 1
-          });
-        } catch (error) {
-          lastError = error;
-        }
-      }
-    }
-  }
-  const error = new Error("Could not load the gesture model. Check the internet connection and reload.");
-  error.cause = lastError;
-  throw error;
-};
 
 const LABEL_TEXT = { fist: "Fist", open: "Open hand", none: "No hand" };
 
@@ -104,7 +60,9 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
           throw new Error("Camera is not available. Open DropIt over HTTPS (or localhost) and allow camera access.");
         }
 
-        // Camera first, so the user sees themselves while the model loads
+        // Model and camera start together; the model is shared, so after the first page it is ready at once
+        const recognizerReady = getRecognizer();
+        recognizerReady.catch(() => {}); // handled below; avoids an unhandled-rejection warning
         stream = await navigator.mediaDevices.getUserMedia({
           // A small frame is plenty for one hand and keeps inference fast on phones
           video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 30 } },
@@ -119,11 +77,8 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
         video.srcObject = stream;
         await video.play();
 
-        recognizer = await createRecognizer();
-        if (cancelled) {
-          recognizer.close();
-          return;
-        }
+        recognizer = await recognizerReady;
+        if (cancelled) return;
         setStatus("running");
         logExperiment("camera_ready", { startup_ms: Math.round(performance.now() - startedAt) });
 
@@ -212,7 +167,7 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
       cancelled = true;
       if (frameId) cancelAnimationFrame(frameId);
       stream?.getTracks().forEach((track) => track.stop());
-      recognizer?.close();
+      // The recognizer is shared and kept for the next page, so it is not closed here
     };
   }, []);
 
