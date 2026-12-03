@@ -1,0 +1,204 @@
+/* Quick Share: send with a code, no account needed. Accent colour = sky blue. */
+
+.qs-brand {
+  text-decoration: none;
+  color: inherit;
+}
+
+.qs-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--night);
+  border: 1px solid var(--rim);
+}
+
+.qs-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mist);
+  font: 700 14.5px var(--font-body);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.qs-tabs button:hover {
+  color: var(--snow);
+}
+
+.qs-tabs button.active.grab {
+  background: linear-gradient(135deg, var(--grab), var(--grab-2));
+  color: #2a0d05;
+}
+
+.qs-tabs button.active.drop {
+  background: linear-gradient(135deg, var(--drop), var(--drop-2));
+  color: #04221f;
+}
+
+.qs-tight {
+  margin-top: -4px;
+}
+
+/* Code box on the receive side: big letters, easy to type */
+.qs-code-input input {
+  min-width: 0;
+  width: 100%;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
+.qs-code-input input::placeholder {
+  color: rgba(167, 174, 221, 0.35);
+}
+
+/* Result after sharing */
+.qs-result {
+  display: grid;
+  gap: 16px;
+}
+
+.qs-result-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.qs-code {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 12px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(96, 165, 250, 0.22), transparent 70%),
+    var(--deep-2);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+}
+
+.qs-code span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 60px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 32px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.qs-code span.gap {
+  margin-left: 12px;
+}
+
+.qs-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.qs-share-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.qs-qr {
+  width: 132px;
+  height: 132px;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+}
+
+.qs-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+
+.qs-meta svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Invite guests to sign up, without getting in the way */
+.qs-signup {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--deep);
+  border: 1px solid var(--rim);
+}
+
+.qs-signup p {
+  margin-top: 2px;
+  font-size: 13.5px;
+}
+
+@media (max-width: 640px) {
+  .qs-tabs {
+    display: flex;
+  }
+
+  .qs-tabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 10px;
+  }
+
+  .qs-code {
+    gap: 5px;
+  }
+
+  .qs-code span {
+    width: 38px;
+    height: 50px;
+    font-size: 26px;
+  }
+
+  .qs-code span.gap {
+    margin-left: 6px;
+  }
+
+  .qs-share-box {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .qs-share-box > div {
+    width: 100%;
+  }
+
+  .qs-signup {
+    grid-template-columns: auto 1fr;
+  }
+
+  .qs-signup .btn {
+    grid-column: 1 / -1;
+  }
+}

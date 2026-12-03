@@ -26,6 +26,7 @@ import {
   verifyGoogleCredential
 } from "./auth.js";
 import { createP2PRouter } from "./p2p.js";
+import { createQuickShareRouter } from "./quickshare.js";
 
 dotenv.config();
 
@@ -212,7 +213,7 @@ const startServer = async () => {
         origin: clientOrigins,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         credentials: true,
-        allowedHeaders: ["Content-Type", "Authorization"],
+        allowedHeaders: ["Content-Type", "Authorization", "X-Delete-Key"],
         exposedHeaders: ["Content-Disposition", "Content-Length", "X-File-SHA256", "X-File-Name"],
         // Browsers may reuse the CORS pre-check for 2 hours instead of asking before every request
         maxAge: 7200
@@ -572,6 +573,31 @@ const startServer = async () => {
     // ---------- receive (drop) ----------
 
     // Files waiting for the logged-in user. The Drop page polls this to show "incoming file from X".
+    // ---------- Quick Share: send with a code, no account needed ----------
+    // A valid login is optional here; when present the share is linked to that user
+    const readUserId = (req) => {
+      const header = req.headers.authorization || "";
+      const token = header.startsWith("Bearer ") ? header.slice(7) : header;
+      if (!token) return null;
+      try {
+        return jwt.verify(token, jwtSecret).id;
+      } catch {
+        return null;
+      }
+    };
+    app.use(
+      "/api/quick",
+      createQuickShareRouter({
+        hashFile,
+        makeRoomFor,
+        getFileCategory,
+        contentDisposition,
+        createRateLimiter,
+        readUserId,
+        legacyDir: uploadDir
+      })
+    );
+
     // ---------- direct (peer-to-peer) transfers for big files ----------
     app.use("/api/p2p", createP2PRouter({ authenticate, User, File, getFileCategory }));
 

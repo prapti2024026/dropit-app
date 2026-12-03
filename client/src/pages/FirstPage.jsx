@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
+  ArrowRight,
   Camera,
   CheckCircle2,
   FileVideo,
@@ -9,6 +11,7 @@ import {
   History,
   ShieldCheck,
   Smartphone,
+  Zap,
 } from "lucide-react";
 import Login from "../components/Login";
 import BrandMark from "../components/BrandMark";
@@ -132,6 +135,9 @@ const FirstPage = ({ onLogin }) => {
           <span>DropIt</span>
         </div>
         <div className="landing-bar-actions">
+          <Link to="/quick" className="btn btn-ghost landing-quick">
+            <Zap size={17} /> Quick Share
+          </Link>
           <InstallButton className="btn btn-ghost" label="Install" />
           <button type="button" className="btn btn-ghost" onClick={() => setAuthMode("signin")}>
             Sign in
@@ -159,6 +165,16 @@ const FirstPage = ({ onLogin }) => {
                 I already have one
               </button>
             </div>
+            <Link to="/quick" className="quick-cta">
+              <span className="icon-tile sky">
+                <Zap />
+              </span>
+              <span>
+                <strong>Quick Share, no account needed</strong>
+                <small>Send a file with a 6-letter code, or enter a code you got</small>
+              </span>
+              <ArrowRight size={18} />
+            </Link>
             <ul className="hero-facts">
               <li>
                 <CheckCircle2 size={16} /> Free

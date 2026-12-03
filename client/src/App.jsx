@@ -6,6 +6,7 @@ import DropPage from "./pages/DropPage";
 import HistoryPage from "./pages/HistoryPage";
 import FirstPage from "./pages/FirstPage";
 import Dashboard from "./pages/Dashboard";
+import QuickSharePage from "./pages/QuickSharePage";
 
 import { useState, useEffect } from "react";
 import "./pages/FirstPage.css";
@@ -24,6 +25,9 @@ const AppContent = ({
   useEffect(() => {
     // Wait for the saved login to be checked, so reloading /drop or /history keeps you there
     if (!authReady) return;
+
+    // Quick Share works with or without an account
+    if (location.pathname === '/quick' || location.pathname.startsWith('/quick/')) return;
 
     if (user && location.pathname === '/') {
       navigate('/dashboard', { replace: true });
@@ -100,6 +104,10 @@ const AppContent = ({
             )
           }
         />
+
+        {/* Quick Share: no account needed */}
+        <Route path="/quick" element={<QuickSharePage user={user} onLogout={handleLogout} />} />
+        <Route path="/quick/:code" element={<QuickSharePage user={user} onLogout={handleLogout} />} />
 
         {/* fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

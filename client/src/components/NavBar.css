@@ -75,6 +75,7 @@
 .topbar-link.grab .topbar-link-icon { color: var(--grab); }
 .topbar-link.drop .topbar-link-icon { color: var(--drop); }
 .topbar-link.trail .topbar-link-icon { color: var(--trail); }
+.topbar-link.sky .topbar-link-icon { color: #60a5fa; }
 
 .topbar-link:hover {
   color: var(--snow);
@@ -91,6 +92,7 @@
 .topbar-link.grab.active .topbar-link-icon { background: var(--grab); color: #2a0d05; }
 .topbar-link.drop.active .topbar-link-icon { background: var(--drop); color: #04221f; }
 .topbar-link.trail.active .topbar-link-icon { background: var(--trail); color: #160f3d; }
+.topbar-link.sky.active .topbar-link-icon { background: #60a5fa; color: #06204a; }
 
 .topbar-user {
   position: relative;
@@ -215,8 +217,8 @@
     bottom: 0;
     z-index: 55;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(5, 1fr);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
     background: rgba(13, 16, 38, 0.92);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -236,6 +238,7 @@
 
   .tabbar-icon {
     display: grid;
+    max-width: 100%;
     place-items: center;
     width: 52px;
     height: 32px;
@@ -247,6 +250,7 @@
   .tabbar-link.grab .tabbar-icon { color: var(--grab); }
   .tabbar-link.drop .tabbar-icon { color: var(--drop); }
   .tabbar-link.trail .tabbar-icon { color: var(--trail); }
+  .tabbar-link.sky .tabbar-icon { color: #60a5fa; }
 
   .tabbar-link.active {
     color: var(--snow);
@@ -256,4 +260,5 @@
   .tabbar-link.grab.active .tabbar-icon { background: var(--grab); color: #2a0d05; }
   .tabbar-link.drop.active .tabbar-icon { background: var(--drop); color: #04221f; }
   .tabbar-link.trail.active .tabbar-icon { background: var(--trail); color: #160f3d; }
+  .tabbar-link.sky.active .tabbar-icon { background: #60a5fa; color: #06204a; }
 }

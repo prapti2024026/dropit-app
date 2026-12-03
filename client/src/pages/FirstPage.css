@@ -393,3 +393,54 @@
     margin-bottom: 0;
   }
 }
+
+/* Quick Share entry: no account needed */
+.quick-cta {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  max-width: 460px;
+  margin-top: 20px;
+  padding: 12px 16px 12px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  color: var(--snow);
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.quick-cta:hover {
+  background: rgba(59, 130, 246, 0.18);
+  transform: translateY(-1px);
+}
+
+.quick-cta strong {
+  display: block;
+  font-size: 15.5px;
+}
+
+.quick-cta small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mist);
+  font-size: 13px;
+}
+
+.quick-cta > svg {
+  color: #60a5fa;
+}
+
+.landing-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .landing-quick {
+    display: none; /* the big Quick Share button under the headline is enough on phones */
+  }
+}

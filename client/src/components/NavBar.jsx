@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { FlaskConical, History, House, Inbox, LogOut, Send } from "lucide-react";
+import { FlaskConical, History, House, Inbox, LogOut, Send, Zap } from "lucide-react";
 import BrandMark from "./BrandMark";
 import InstallButton from "./InstallButton";
 import { isExperimentOn, setExperimentOn } from "../lib/experiment";
@@ -12,6 +12,7 @@ const LINKS = [
   { to: "/dashboard", label: "Home", icon: House, tone: "home" },
   { to: "/home", label: "Send", icon: Send, tone: "grab" },
   { to: "/drop", label: "Receive", icon: Inbox, tone: "drop" },
+  { to: "/quick", label: "Quick", icon: Zap, tone: "sky" },
   { to: "/history", label: "History", icon: History, tone: "trail" },
 ];
 
