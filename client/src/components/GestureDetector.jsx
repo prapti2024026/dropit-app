@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Grab, Hand, Loader2, VideoOff } from "lucide-react";
+import { Camera, Eye, EyeOff, Grab, Hand, Loader2, VideoOff } from "lucide-react";
 import { isExperimentOn, log as logExperiment, logGesture } from "../lib/experiment";
 import { getRecognizer } from "../lib/recognizer";
 import { GestureStateMachine, mapLabel } from "../lib/gestures";
 import "./GestureDetector.css";
 
 const LABEL_TEXT = { fist: "Fist", open: "Open hand", none: "No hand" };
+
+// The live video is hidden by default; people can choose to see it, and the choice is remembered
+const SHOW_KEY = "dropit-show-camera";
+const readShowCamera = () => {
+  try {
+    return localStorage.getItem(SHOW_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Runs the webcam + MediaPipe gesture recognizer and reports:
@@ -37,6 +47,18 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
   const [perf, setPerf] = useState({ fps: 0, ms: 0 });
   const [flash, setFlash] = useState(null);
   const [primed, setPrimed] = useState(null);
+  const [showCamera, setShowCamera] = useState(readShowCamera);
+
+  const toggleCamera = () => {
+    setShowCamera((value) => {
+      try {
+        localStorage.setItem(SHOW_KEY, value ? "0" : "1");
+      } catch {
+        // storage can be blocked; the toggle still works for this visit
+      }
+      return !value;
+    });
+  };
 
   // Latest armed/target for the experiment log (read inside the camera loop)
   const contextRef = useRef({ armed, target });
@@ -186,10 +208,29 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
         <span className={`gesture-live ${status}`}>
           {status === "running" ? "Live" : status === "loading" ? "Starting" : "Off"}
         </span>
+        <button
+          type="button"
+          className="gesture-eye"
+          onClick={toggleCamera}
+          aria-pressed={showCamera}
+          title={showCamera ? "Hide camera" : "Show camera"}
+        >
+          {showCamera ? <EyeOff size={17} /> : <Eye size={17} />}
+          <span>{showCamera ? "Hide camera" : "Show camera"}</span>
+        </button>
       </header>
 
-      <div className="gesture-video-wrap">
-        <video ref={videoRef} className="gesture-video" autoPlay muted playsInline />
+      <div className={`gesture-video-wrap ${showCamera ? "" : "hidden-video"}`}>
+        {/* The video always runs (gestures are read from it); it is only hidden from view.
+            No autoPlay attribute: play() is called directly, so phones don't pause it when it is not visible. */}
+        <video ref={videoRef} className="gesture-video" muted playsInline />
+        {!showCamera && status === "running" && (
+          <div className={`gesture-hand ${stable}`} aria-live="polite">
+            <span className="gesture-hand-icon">{stable === "fist" ? <Grab size={46} /> : <Hand size={46} />}</span>
+            <strong>{stable === "none" ? "Show your hand to the camera" : LABEL_TEXT[stable]}</strong>
+            <small>Camera is on but hidden</small>
+          </div>
+        )}
         {status === "loading" && (
           <div className="gesture-cover">
             <Loader2 className="spin" size={28} />
@@ -202,7 +243,7 @@ const GestureDetector = ({ onEvent, onStable, hint, armed, armedText, idleText, 
             <span>{errorText}</span>
           </div>
         )}
-        {status === "running" && (
+        {showCamera && status === "running" && (
           <span className={`gesture-pill ${stable}`}>
             {LABEL_TEXT[stable]}
           </span>

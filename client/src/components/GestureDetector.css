@@ -105,6 +105,103 @@
   transform: scaleX(-1); /* mirror, so moving right looks like moving right */
 }
 
+/* Camera hidden: the video keeps running underneath, out of sight */
+.gesture-video-wrap.hidden-video {
+  aspect-ratio: auto;
+  min-height: 168px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(139, 92, 246, 0.16), transparent 65%),
+    #0a0c1d;
+}
+
+.gesture-video-wrap.hidden-video .gesture-video {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gesture-hand {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+}
+
+.gesture-hand-icon {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  color: var(--mist);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.gesture-hand.none .gesture-hand-icon {
+  opacity: 0.55;
+}
+
+.gesture-hand.open .gesture-hand-icon {
+  color: #04221f;
+  background: linear-gradient(135deg, var(--drop), var(--drop-2));
+  border-color: transparent;
+  transform: scale(1.06);
+}
+
+.gesture-hand.fist .gesture-hand-icon {
+  color: #2a0d05;
+  background: linear-gradient(135deg, var(--grab), var(--grab-2));
+  border-color: transparent;
+  transform: scale(0.96);
+}
+
+.gesture-hand strong {
+  font-size: 16px;
+}
+
+.gesture-hand small {
+  color: var(--mist);
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.gesture-eye {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gesture-eye:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 480px) {
+  .gesture-eye span {
+    display: none; /* icon only on small phones */
+  }
+}
+
 .gesture-cover {
   position: absolute;
   inset: 0;
